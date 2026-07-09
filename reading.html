@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英検準1级 阅读理解</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f4f5f7;--surface:#fff;--surface-alt:#f0f1f4;--border:#dde0e5;--text:#1d1f23;--text-secondary:#5a5f6b;--primary:#4361ee;--primary-hover:#3550d3;--primary-light:#eef0fd;--success:#2ec4b6;--danger:#e63946;--radius:8px;--radius-sm:6px;--shadow:0 1px 3px rgba(0,0,0,.06);--shadow-md:0 4px 12px rgba(0,0,0,.08);--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.7;display:flex;flex-direction:column}
+.app-header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.app-header h1{font-size:17px;font-weight:600}
+.app-header h1 span{color:var(--primary)}
+.app-header .info{font-size:13px;color:var(--text-secondary)}
+.tab-bar{background:var(--surface);border-bottom:1px solid var(--border);display:flex;padding:0 20px;flex-shrink:0}
+.tab-btn{padding:10px 16px;font-size:14px;font-weight:500;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);cursor:pointer}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary)}
+.main-content{flex:1;overflow-y:auto;padding:20px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;font-size:14px;font-weight:500;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.btn:hover{background:var(--surface-alt)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.card-header{font-size:15px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.empty{text-align:center;padding:48px 20px;color:var(--text-secondary)}
+.empty p{font-size:15px}
+.passage-area{max-width:720px;margin:0 auto}
+.passage-title{font-size:16px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.passage-text{font-size:15px;line-height:1.8;color:var(--text);max-height:420px;overflow-y:auto;padding:16px;background:var(--surface-alt);border-radius:var(--radius-sm);border:1px solid var(--border);margin-bottom:16px}
+.passage-text p{margin-bottom:12px}
+.q-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.q-progress{font-size:14px;color:var(--text-secondary)}
+.q-stats{display:flex;gap:16px;font-size:14px;color:var(--text-secondary)}
+.q-type-badge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600;margin-bottom:8px}
+.type-blank{background:#e8f0fe;color:#1967d2}
+.type-detail{background:#e6f4ea;color:#137333}
+.type-vocabulary{background:#fce8e6;color:#c5221f}
+.type-inference{background:#fef7e0;color:#b06000}
+.type-main{background:#f3e8fd;color:#7c3aed}
+.type-attitude{background:#fce4ec;color:#c62828}
+.q-text{font-size:16px;font-weight:500;margin-bottom:14px}
+.option-btn{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:6px;font-size:14px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);cursor:pointer;font-family:var(--font);line-height:1.4}
+.option-btn:hover{background:var(--surface-alt)}
+.option-btn.correct{border-color:var(--success);background:#e0f5f3}
+.option-btn.wrong{border-color:var(--danger);background:#fde8ea}
+.option-btn:disabled{cursor:default}
+.option-btn .label{font-weight:600;color:var(--text-secondary);margin-right:8px}
+.result-box{padding:14px;border-radius:var(--radius);margin-top:10px;font-size:14px;line-height:1.6}
+.result-box.correct{background:#e0f5f3;color:#0d7a6f}
+.result-box.wrong{background:#fde8ea;color:#b71c24;border:1px solid #f5c6cb}
+.quiz-done{text-align:center;padding:32px}
+.quiz-done .score{font-size:44px;font-weight:700;color:var(--primary)}
+.quiz-done .detail{color:var(--text-secondary);margin-top:8px}
+.daily-selector{display:flex;align-items:center;gap:8px;padding:12px 16px;margin-bottom:16px;background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);flex-wrap:wrap}
+.daily-selector .label{font-size:14px;font-weight:500;color:var(--text-secondary);margin-right:4px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center}
+.stat-card .value{font-size:26px;font-weight:700;color:var(--primary)}
+.stat-card .label{font-size:13px;color:var(--text-secondary);margin-top:4px}
+.explain-box{padding:12px 14px;background:#f0f4ff;border-radius:var(--radius-sm);border:1px solid #d0d8f0;margin-top:8px;font-size:14px;color:#3a4a7a;line-height:1.6}
+.explain-box strong{color:#1d2b5e}
+.fade-in{animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<header class="app-header"><h1><span>R</span>eading</h1><span class="info" id="totalInfo">加载中...</span></header>
+<nav class="tab-bar" role="tablist">
+<button class="tab-btn active" data-tab="reading" role="tab" aria-selected="true">阅读练习</button>
+<button class="tab-btn" data-tab="wrong" role="tab" aria-selected="false">错题集</button>
+<button class="tab-btn" data-tab="stats" role="tab" aria-selected="false">统计</button>
+</nav>
+<main class="main-content">
+<section class="tab-panel active" id="panel-reading" role="tabpanel">
+<div class="passage-area fade-in">
+<div class="daily-selector">
+<span class="label">每日练习：</span>
+
+<button class="btn btn-sm r-count-btn" data-count="1" onclick="setDailyCount(1)">每天3篇</button>
+
+<span id="dailyInfo" style="font-size:13px;color:var(--text-secondary);margin-left:auto;"></span>
+</div>
+<div id="sessionArea">
+<div class="card" style="padding:16px;">
+<div class="q-header">
+<div class="q-progress"><span id="progress">0 / 0</span></div>
+<div class="q-stats"><span>&#9989; <span id="correctCount">0</span></span><span>&#10060; <span id="wrongCount">0</span></span></div>
+</div>
+<div id="passageTitle" class="passage-title">加载中...</div>
+<div id="passageText" class="passage-text"></div>
+<div id="questionArea">
+<div class="q-type-badge" id="qTypeBadge">题型</div>
+<div class="q-text" id="qText">请先加载文章</div>
+<div id="optionsContainer"></div>
+<div id="resultBox" class="result-box" style="display:none;"></div>
+</div>
+</div>
+</div>
+<div id="doneArea" class="quiz-done" style="display:none;">
+<p style="font-size:18px;font-weight:600;margin-bottom:8px;">今日练习完成！</p>
+<div class="score" id="finalScore">0%</div>
+<p class="detail" id="finalDetail"></p>
+<button class="btn btn-primary" onclick="startReading()" style="margin-top:16px;">再来一次</button>
+</div>
+</div>
+</section>
+<section class="tab-panel" id="panel-wrong" role="tabpanel">
+<div class="card fade-in" id="wrongTab">
+<div class="card-header">错题集<span style="font-size:12px;color:var(--text-secondary);font-weight:400;" id="wrongCountLabel"></span></div>
+<div id="wrongContainer"></div>
+</div>
+</section>
+<section class="tab-panel" id="panel-stats" role="tabpanel"><div id="statsArea" class="fade-in"></div></section>
+</main>
+<script>
+const DATA_URL='eiken-reading.json';
+const WRONG_KEY='read_wrong_ids';
+const SETTINGS_KEY='read_settings';
+let allPassages=[];
+let sessionPassages=[];
+let currentIndex=0;
+let correctCount=0;
+let wrongCount=0;
+let answered=false;
+let wrongRecords=[];
+let dailyCount=1;
+let sessionQuestions=[];
+
+function loadData(){
+  var btn=document.querySelector('.tab-btn[data-tab="reading"]');
+  if(btn) btn.textContent='⏳ 加载中...';
+  fetch(DATA_URL).then(function(r){return r.json();}).then(function(data){
+    allPassages=data.passages||[];
+    var tq=0;
+    for(var pi=0;pi<allPassages.length;pi++) tq+=(allPassages[pi].questions||[]).length;
+    var t1c=allPassages.filter(function(p){return p.passage_type===1;}).length;
+    var t2c=allPassages.filter(function(p){return p.passage_type===2;}).length;
+    var t3c=allPassages.filter(function(p){return p.passage_type===3;}).length;
+    document.getElementById('totalInfo').textContent='短文'+t1c+'/中篇'+t2c+'/长文'+t3c+'=共'+allPassages.length+'篇'+tq+'题';
+    if(btn) btn.textContent='阅读练习';
+    loadSettings(); loadWrongRecords(); startReading();
+  }).catch(function(){
+    document.getElementById('totalInfo').textContent='加载失败';
+    document.getElementById('passageTitle').textContent='请确认 eiken-reading.json 文件存在';
+    if(btn) btn.textContent='阅读练习';
+  });
+}
+
+function loadSettings(){
+  try{var raw=localStorage.getItem(SETTINGS_KEY);if(raw){var s=JSON.parse(raw);dailyCount=s.dailyCount||1;}
+  }catch(e){dailyCount=1;}
+  updateDailyUI();
+}
+function saveSettings(){localStorage.setItem(SETTINGS_KEY,JSON.stringify({dailyCount:dailyCount}));}
+function loadWrongRecords(){
+  try{var raw=localStorage.getItem(WRONG_KEY);if(raw) wrongRecords=JSON.parse(raw);
+  }catch(e){wrongRecords=[];}
+  if(!Array.isArray(wrongRecords)) wrongRecords=[];
+}
+function saveWrongRecords(){localStorage.setItem(WRONG_KEY,JSON.stringify(wrongRecords));}
+function setDailyCount(n){dailyCount=n;saveSettings();updateDailyUI();startReading();}
+function updateDailyUI(){
+  var info=document.getElementById('dailyInfo');
+  if(info) info.textContent=dailyCount>0?'（每天3篇）':'（全部）';
+  document.querySelectorAll('.r-count-btn').forEach(function(b){
+    var isActive=parseInt(b.dataset.count)===dailyCount;
+    b.style.background=isActive?'var(--primary)':'';
+    b.style.color=isActive?'#fff':'';
+    b.style.borderColor=isActive?'var(--primary)':'';
+  });
+}
+
+function startReading(){
+  if(allPassages.length===0){document.getElementById('passageTitle').textContent='没有可用文章';return;}
+  var type1=allPassages.filter(function(p){return p.passage_type===1;});
+  var type2=allPassages.filter(function(p){return p.passage_type===2;});
+  var type3=allPassages.filter(function(p){return p.passage_type===3;});
+  var numSets=dailyCount>0?Math.min(dailyCount,type1.length,type2.length,type3.length):Math.min(type1.length,type2.length,type3.length);
+  if(numSets===0){document.getElementById('passageTitle').textContent='没有可用的文章组合';return;}
+  function shuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+  var s1=shuffle(type1),s2=shuffle(type2),s3=shuffle(type3);
+  sessionPassages=[];
+  for(var si=0;si<numSets;si++){
+    sessionPassages.push(s1[si]);sessionPassages.push(s2[si]);sessionPassages.push(s3[si]);
+  }
+  currentIndex=0;correctCount=0;wrongCount=0;answered=false;
+  document.getElementById('sessionArea').style.display='block';
+  document.getElementById('doneArea').style.display='none';
+  document.getElementById('correctCount').textContent='0';document.getElementById('wrongCount').textContent='0';
+  sessionQuestions=[];
+  for(var pi=0;pi<sessionPassages.length;pi++){
+    var p=sessionPassages[pi];
+    for(var qi=0;qi<(p.questions||[]).length;qi++){
+      sessionQuestions.push({passageIdx:pi,questionIdx:qi,question:p.questions[qi]});
+    }
+  }
+  if(sessionQuestions.length===0){document.getElementById('passageTitle').textContent='没有可用的题目';return;}
+  showCurrentQuestion();updateBadge();
+}
+
+function showCurrentQuestion(){
+  if(currentIndex>=sessionQuestions.length){finishReading();return;}
+  var sq=sessionQuestions[currentIndex];
+  var passage=sessionPassages[sq.passageIdx];
+  var q=sq.question;
+  document.getElementById('progress').textContent=(currentIndex+1)+'/'+sessionQuestions.length;
+  var typeNames=['','短文','中篇','长文'];
+  document.getElementById('passageTitle').innerHTML=(passage.title||'Passage')+' <span style="font-size:12px;color:var(--text-secondary);font-weight:400;background:var(--surface-alt);padding:2px 8px;border-radius:8px;">'+typeNames[passage.passage_type]+'</span>';
+  document.getElementById('passageText').innerHTML=(passage.text||'').replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
+  var qn={blank_connector:'填空-逻辑词',blank_vocab:'填空-词汇',blank_conclusion:'填空-总结',detail_intro:'细节-导入',detail_cause:'细节-因果',detail_compare:'细节-比较',detail:'细节题',detail_summary:'细节-总结',author_attitude:'作者态度',inference:'推理判断',reference:'指代理解',main_idea:'主旨大意'};
+  var badge=document.getElementById('qTypeBadge');
+  badge.textContent=qn[q.type]||'选择题';
+  var typeClass={blank_connector:'blank',blank_vocab:'blank',blank_conclusion:'blank',detail_intro:'detail',detail_cause:'detail',detail_compare:'detail',detail:'detail',detail_summary:'detail',author_attitude:'attitude',inference:'inference',reference:'inference',main_idea:'main'};
+  badge.className='q-type-badge type-'+(typeClass[q.type]||'detail');
+  document.getElementById('qText').textContent=q.question;
+  document.getElementById('resultBox').style.display='none';
+  answered=false;
+  var container=document.getElementById('optionsContainer');
+  var labels=['A','B','C','D'];
+  var html='';
+  for(var i=0;i<q.options.length;i++){
+    html+='<button class="option-btn" onclick="selectOption('+i+')" id="opt'+i+'"><span class="label">'+labels[i]+'.</span> '+escHtml(q.options[i])+'</button>';
+  }
+  container.innerHTML=html;
+}
+
+function selectOption(index){
+  if(answered)return;
+  answered=true;
+  var sq=sessionQuestions[currentIndex];
+  var q=sq.question;
+  var isCorrect=(index===q.correct);
+  for(var i=0;i<q.options.length;i++){
+    var btn=document.getElementById('opt'+i);btn.disabled=true;
+    if(i===q.correct) btn.classList.add('correct');
+    if(i===index&&!isCorrect) btn.classList.add('wrong');
+  }
+  var resultEl=document.getElementById('resultBox');
+  resultEl.style.display='block';
+  if(isCorrect){
+    resultEl.className='result-box correct';
+    resultEl.innerHTML='&#9989; 正确！<div class="explain-box" style="margin-top:6px;">'+escHtml(q.explanation_cn)+'</div>';
+    correctCount++;document.getElementById('correctCount').textContent=correctCount;
+  }else{
+    resultEl.className='result-box wrong';
+    resultEl.innerHTML='&#10060; 错误！正确答案：<strong>'+escHtml(q.options[q.correct])+'</strong><div class="explain-box" style="margin-top:6px;">'+escHtml(q.explanation_cn)+'</div>';
+    wrongCount++;document.getElementById('wrongCount').textContent=wrongCount;
+    var row=sessionPassages[sq.passageIdx];
+    wrongRecords.push({passageTitle:row.title,question:q.question,options:q.options.slice(),correctIdx:q.correct,userSelected:index,type:q.type,explanation:q.explanation_cn});
+    saveWrongRecords();
+  }
+  setTimeout(function(){currentIndex++;showCurrentQuestion();updateBadge();},1800);
+}
+
+function finishReading(){
+  document.getElementById('sessionArea').style.display='none';
+  document.getElementById('doneArea').style.display='block';
+  var total=correctCount+wrongCount;
+  var pct=total>0?Math.round(correctCount/total*100):0;
+  document.getElementById('finalScore').textContent=pct+'%';
+  document.getElementById('finalDetail').textContent='共'+total+'题·正确'+correctCount+'·错误'+wrongCount;
+}
+
+function renderWrongTab(){
+  var container=document.getElementById('wrongContainer');
+  if(wrongRecords.length===0){
+    container.innerHTML='<div class="empty"><p>&#127881; 还没有错题！</p></div>';
+    document.getElementById('wrongCountLabel').textContent='';return;
+  }
+  document.getElementById('wrongCountLabel').textContent='共'+wrongRecords.length+'道错题';
+  var labels=['A','B','C','D'];
+  var qn={blank_connector:'填空-逻辑',blank_vocab:'填空-词汇',blank_conclusion:'填空-总结',detail_intro:'细节',detail_cause:'因果',detail_compare:'比较',detail:'细节',detail_summary:'总结',author_attitude:'态度',inference:'推理',reference:'指代',main_idea:'主旨'};
+  var tc={blank_connector:'blank',blank_vocab:'blank',blank_conclusion:'blank',detail:'detail',detail_intro:'detail',detail_cause:'detail',detail_compare:'detail',detail_summary:'detail',author_attitude:'attitude',inference:'inference',reference:'inference',main_idea:'main'};
+  var html='';
+  for(var i=0;i<wrongRecords.length;i++){
+    var r=wrongRecords[i];
+    html+='<div class="card fade-in" style="position:relative;"><div style="position:absolute;top:12px;right:12px;"><button class="btn btn-sm btn-danger" onclick="removeWrong('+i+')">移除</button></div>';
+    html+='<div style="font-size:13px;color:var(--text-secondary);margin-bottom:6px;">'+escHtml(r.passageTitle)+'</div>';
+    html+='<div class="q-type-badge type-'+(tc[r.type]||'detail')+'">'+(qn[r.type]||'选择题')+'</div>';
+    html+='<div style="font-size:15px;font-weight:500;margin:8px 0 10px;">'+escHtml(r.question)+'</div>';
+    for(var j=0;j<r.options.length;j++){
+      var isC=j===r.correctIdx;var isW=j===r.userSelected&&!isC;
+      html+='<div style="padding:8px 12px;margin-bottom:4px;border-radius:4px;font-size:14px;background:'+(isC?'#e0f5f3':(isW?'#fde8ea':'#f8f9fa'))+';border:1px solid '+(isC?'var(--success)':(isW?'var(--danger)':'var(--border)'))+';color:'+(isC?'#0d7a6f':(isW?'#b71c24':'var(--text)'))+';"><span class="label" style="font-weight:600;margin-right:8px;">'+labels[j]+'.</span>'+escHtml(r.options[j])+(isC?' &#9989;':'')+(isW?' &#10060;':'')+'</div>';
+    }
+    html+='<div class="explain-box" style="margin-top:8px;"><strong>解析：</strong>'+escHtml(r.explanation)+'</div></div>';
+  }
+  container.innerHTML=html;updateBadge();
+}
+function removeWrong(idx){wrongRecords.splice(idx,1);saveWrongRecords();renderWrongTab();}
+function updateBadge(){
+  var btn=document.querySelector('.tab-btn[data-tab="wrong"]');
+  if(btn) btn.textContent=wrongRecords.length>0?'错题集 ('+wrongRecords.length+')':'错题集';
+}
+function renderStats(){
+  var area=document.getElementById('statsArea');
+  if(allPassages.length===0){area.innerHTML='<div class="card"><div class="empty"><p>还没有数据</p></div></div>';return;}
+  var total=correctCount+wrongCount;
+  var accuracy=total>0?Math.round(correctCount/total*100):0;
+  area.innerHTML='<div class="stats-grid"><div class="stat-card"><div class="value">'+allPassages.length+'</div><div class="label">总篇数</div></div><div class="stat-card"><div class="value">'+total+'</div><div class="label">已完成</div></div><div class="stat-card"><div class="value">'+accuracy+'%</div><div class="label">正确率</div></div><div class="stat-card"><div class="value" style="color:var(--danger);">'+wrongRecords.length+'</div><div class="label">错题数</div></div></div>';
+}
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.toggle('active',b.dataset.tab===name);b.setAttribute('aria-selected',b.dataset.tab===name?'true':'false');});
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.toggle('active',p.id==='panel-'+name);});
+  if(name==='wrong') renderWrongTab();
+  if(name==='stats') renderStats();
+}
+function escHtml(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+document.addEventListener('DOMContentLoaded',function(){
+  document.querySelectorAll('.tab-btn').forEach(function(btn){btn.addEventListener('click',function(){switchTab(btn.dataset.tab);});});
+  loadData();
+});
+</script>
+</body>
+</html>

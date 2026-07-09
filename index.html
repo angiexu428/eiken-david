@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单词背诵</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f4f5f7;
+  --surface: #fff;
+  --surface-alt: #f0f1f4;
+  --border: #dde0e5;
+  --text: #1d1f23;
+  --text-secondary: #5a5f6b;
+  --primary: #4361ee;
+  --primary-hover: #3550d3;
+  --primary-light: #eef0fd;
+  --success: #2ec4b6;
+  --danger: #e63946;
+  --warning: #ff9f1c;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+  --font-mono: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+}
+html, body { height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+}
+a { color: var(--primary); text-decoration: none; }
+input, textarea, select { font: inherit; }
+
+/* Header */
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.app-header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.app-header h1 span { color: var(--primary); }
+.app-header .word-count {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+/* Tab Bar */
+.tab-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  padding: 0 24px;
+  gap: 0;
+  flex-shrink: 0;
+}
+.tab-btn {
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+/* Main Content */
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background .12s, border-color .12s, box-shadow .12s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--surface-alt); border-color: #c8cdd6; }
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+.btn-success:hover { background: #26aa9e; border-color: #26aa9e; }
+.btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-danger:hover { background: #c92f3b; border-color: #c92f3b; }
+.btn-sm { padding: 5px 10px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Card */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card-header {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Form */
+.form-group { margin-bottom: 12px; }
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+input[type="text"], textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+input[type="text"]:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(67,97,238,.15);
+}
+textarea { resize: vertical; min-height: 60px; }
+
+/* Table */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th {
+  text-align: left;
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(0,0,0,.01); }
+.word-cell { font-weight: 600; font-family: var(--font-mono); font-size: 15px; }
+.def-cell { color: var(--text-secondary); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.level-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.level-0 { background: #e8eaf0; color: #5a5f6b; }
+.level-1 { background: #fff3e0; color: #e67e00; }
+.level-2 { background: #e8f5e9; color: #2e7d32; }
+.level-3 { background: #e3f2fd; color: #1565c0; }
+.actions-cell { display: flex; gap: 6px; }
+
+/* Empty state */
+.empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-secondary);
+}
+.empty p { font-size: 15px; }
+
+/* Flashcard */
+.flashcard-area {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.flashcard-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.progress-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--surface-alt);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 3px;
+  transition: width .3s;
+}
+.flashcard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: transform .2s, box-shadow .2s;
+  position: relative;
+  padding: 32px;
+}
+.flashcard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.1);
+}
+.flashcard .front, .flashcard .back {
+  text-align: center;
+  width: 100%;
+}
+.flashcard .word {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  margin-bottom: 8px;
+}
+.flashcard .hint {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.flashcard .definition {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.flashcard .example {
+  font-size: 15px;
+  color: var(--text-secondary);
+  font-style: italic;
+  max-width: 400px;
+  margin: 0 auto;
+}
+.flashcard .tap-hint {
+  position: absolute;
+  bottom: 16px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  opacity: .5;
+}
+.flashcard-actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+.flashcard-actions .btn { min-width: 100px; }
+
+/* Quiz */
+.quiz-area {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.quiz-question {
+  text-align: center;
+  margin-bottom: 20px;
+}
+.quiz-question .label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.quiz-question .prompt {
+  font-size: 22px;
+  font-weight: 600;
+  padding: 16px;
+  background: var(--primary-light);
+  border-radius: var(--radius);
+}
+.quiz-input-area {
+  display: flex;
+  gap: 8px;
+}
+.quiz-input-area input { flex: 1; }
+.quiz-result {
+  text-align: center;
+  padding: 16px;
+  border-radius: var(--radius);
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.quiz-result.correct { background: #e0f5f3; color: #0d7a6f; }
+.quiz-result.wrong { background: #fde8ea; color: #b71c24; }
+.quiz-stats {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.quiz-stats span { display: flex; align-items: center; gap: 4px; }
+.quiz-done {
+  text-align: center;
+  padding: 32px;
+}
+.quiz-done .score {
+  font-size: 48px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* Stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+}
+.stat-card .value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.stat-card .label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+.level-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.level-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.level-row .lname {
+  width: 60px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.level-row .lbar {
+  flex: 1;
+  height: 20px;
+  background: var(--surface-alt);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.level-row .lbar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width .4s;
+}
+.level-row .lcount {
+  width: 32px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.modal {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 24px;
+  width: 420px;
+  max-width: 90vw;
+  box-shadow: 0 16px 48px rgba(0,0,0,.12);
+}
+.modal h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Utility */
+.fade-in { animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <h1><span>V</span>ocab</h1>
+  <span class="word-count" id="wordCount">0 个词</span>
+</header>
+
+<nav class="tab-bar" role="tablist">
+  <button class="tab-btn active" data-tab="bank" role="tab" aria-selected="true">词库</button>
+  <button class="tab-btn" data-tab="review" role="tab" aria-selected="false">复习</button>
+  <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">测验</button>
+  <button class="tab-btn" data-tab="stats" role="tab" aria-selected="false">统计</button>
+  <button class="tab-btn" data-tab="wrong" role="tab" aria-selected="false" id="wrongTabBtn">不认识</button>
+</nav>
+
+<main class="main-content">
+  <!-- 词库 Tab -->
+  <section class="tab-panel active" id="panel-bank" role="tabpanel">
+    <div class="card fade-in">
+      <div class="card-header">添加新词</div>
+      <form id="addForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputWord">单词</label>
+            <input type="text" id="inputWord" placeholder="如 apple" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="inputDef">释义</label>
+            <input type="text" id="inputDef" placeholder="如 苹果" required autocomplete="off">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="inputExample">例句（可选）</label>
+          <input type="text" id="inputExample" placeholder="如 I eat an apple every day." autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-primary">添加</button>
+        <button type="button" class="btn" id="importBtn" onclick="importEikenPre1()" style="margin-top:4px;">📥 导入英検準1级词汇（3691词）</button>
+      </form>
+    </div>
+
+    <div class="card fade-in">
+      <div class="card-header">
+        单词列表
+        <span id="wrongWordsInfo" style="font-size:12px;color:var(--danger);font-weight:400;margin-left:8px;"></span>
+        <span id="wrongWordsCount" style="font-size:12px;color:var(--danger);font-weight:400;"></span>
+        <span style="font-size:13px;color:var(--text-secondary);font-weight:400;margin-left:auto;" id="listCount"></span>
+        <button class="btn btn-sm" id="wrongFilterBtn" onclick="toggleWrongFilter()" style="margin-left:8px;padding:2px 8px;">不认识</button>
+      </div>
+      <div id="wordListContainer"></div>
+    </div>
+  </section>
+
+  <!-- 复习 Tab -->
+  <section class="tab-panel" id="panel-review" role="tabpanel">
+    <div id="reviewArea" class="flashcard-area fade-in">
+      <div class="card" style="padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:14px;font-weight:500;color:var(--text-secondary);">每日学习：</span>
+        <button class="btn btn-sm daily-count-btn" data-count="200" onclick="setWordsPerDay(200)" style="padding:4px 14px;">200</button>
+        <button class="btn btn-sm daily-count-btn" data-count="300" onclick="setWordsPerDay(300)" style="padding:4px 14px;">300</button>
+        <button class="btn btn-sm daily-count-btn" data-count="0" onclick="setWordsPerDay(0)" style="padding:4px 14px;">全部</button>
+        <span id="dailyGoalInfo" style="font-size:13px;color:var(--text-secondary);margin-left:auto;"></span>
+      </div>
+      <div class="flashcard-progress">
+        <span id="reviewProgress">0 / 0</span><span id="dailyProgress" style="font-size:12px;color:var(--text-secondary);margin-left:8px;"></span>
+        <div class="progress-bar"><div class="progress-bar-fill" id="reviewProgressFill" style="width:0%"></div></div>
+      </div>
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="front" id="cardFront">
+          <div class="word" id="cardWord">—</div>
+          <div class="hint">点击翻转</div>
+        </div>
+        <div class="back" id="cardBack" style="display:none;">
+          <div class="definition" id="cardDef">—</div>
+          <div class="definition" id="cardCn" style="font-size:18px;color:var(--text-secondary);margin-top:4px;"></div>
+          <div class="example" id="cardExample"></div>
+          <div class="tap-hint">点击继续</div>
+        </div>
+      </div>
+      <div class="flashcard-actions" id="reviewActions">
+        <button class="btn btn-danger" onclick="reviewWord(false)">不认识</button>
+        <button class="btn btn-success" onclick="reviewWord(true)">认识</button>
+      </div>
+      <div style="text-align:center;margin-top:12px;">
+        <button class="btn btn-sm" id="resetReviewBtn" onclick="resetReview()" style="display:none;">从头开始</button>
+      </div>
+      <div id="reviewEmpty" class="empty" style="display:none;">
+        <p>&#127881; 所有单词已复习完毕！</p>
+        <button class="btn" onclick="startReview()" style="margin-top:12px;">重新复习</button>
+        <button class="btn btn-danger" id="reviewWrongBtn" onclick="startWrongReview()" style="margin-top:8px;display:none;">复习不认识单词</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 测验 Tab -->
+  <section class="tab-panel" id="panel-quiz" role="tabpanel">
+    <div id="quizArea" class="quiz-area fade-in">
+      <div id="quizSession">
+        <div class="quiz-question">
+          <div class="label">请根据释义拼写单词</div>
+          <div class="prompt" id="quizPrompt">—</div>
+        </div>
+        <div class="quiz-input-area">
+          <input type="text" id="quizInput" placeholder="输入单词..." autocomplete="off" autocapitalize="off">
+          <button class="btn btn-primary" id="quizSubmitBtn" onclick="checkQuiz()">确认</button>
+        </div>
+        <div id="quizResult" class="quiz-result" style="display:none;"></div>
+        <div class="quiz-stats">
+          <span>&#9989; <span id="quizCorrect">0</span></span>
+          <span>&#10060; <span id="quizWrong">0</span></span>
+          <span>剩余 <span id="quizRemaining">0</span></span>
+        </div>
+      </div>
+      <div id="quizDone" class="quiz-done" style="display:none;">
+        <p style="font-size:18px;font-weight:600;margin-bottom:8px;">测验完成！</p>
+        <div class="score" id="quizFinalScore">0%</div>
+        <p style="color:var(--text-secondary);margin-top:8px;" id="quizFinalDetail"></p>
+        <button class="btn btn-primary" onclick="startQuiz()" style="margin-top:16px;">再来一次</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 统计 Tab -->
+  <section class="tab-panel" id="panel-stats" role="tabpanel">
+    <div id="statsArea" class="fade-in"></div>
+  </section>
+
+  <!-- 不认识 Tab -->
+  <section class="tab-panel" id="panel-wrong" role="tabpanel">
+    <div class="card fade-in">
+      <div class="card-header">
+        不认识单词
+        <span style="font-size:12px;color:var(--text-secondary);font-weight:400;margin-left:8px;" id="wrongCountLabel"></span>
+      </div>
+      <div class="card" style="text-align:center;padding:16px;">
+        <button class="btn btn-primary" onclick="startWrongReview(); switchTab('review');" id="reviewWrongFromTabBtn">复习不认识单词</button>
+        <button class="btn btn-sm" onclick="switchTab('bank'); toggleWrongFilter();" style="margin-left:8px;">在词库中筛选</button>
+      </div>
+      <div id="wrongWordListContainer"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal" style="display:none;">
+  <div class="modal">
+    <h2>编辑单词</h2>
+    <div class="form-group">
+      <label for="editWord">单词</label>
+      <input type="text" id="editWord" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label for="editDef">释义</label>
+      <input type="text" id="editDef" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label for="editExample">例句</label>
+      <input type="text" id="editExample" autocomplete="off">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeEditModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== Data Layer ======
+const STORAGE_KEY = 'vocab_data';
+const WRONG_KEY = 'vocab_wrong_ids';
+let wrongWordIds = [];
+const SETTINGS_KEY = 'vocab_settings';
+let wordsPerDay = 200;
+let dailyReviewCount = 0;
+let words = [];
+let editingId = null;
+
+// Current review state
+let reviewQueue = [];
+let reviewIndex = 0;
+let isFlipped = false;
+
+// Current quiz state
+let quizQueue = [];
+let quizIndex = 0;
+let quizCorrect = 0;
+let quizWrong = 0;
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) words = JSON.parse(raw);
+  } catch (e) { words = []; }
+  if (!Array.isArray(words)) words = [];
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) { const s = JSON.parse(raw); wordsPerDay = s.wordsPerDay || 200; }
+  } catch (e) { wordsPerDay = 200; }
+}
+function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ wordsPerDay: wordsPerDay })); }
+
+function loadWrongIds() {
+  try {
+    var raw = localStorage.getItem(WRONG_KEY);
+    if (raw) wrongWordIds = JSON.parse(raw);
+  } catch (e) { wrongWordIds = []; }
+  if (!Array.isArray(wrongWordIds)) wrongWordIds = [];
+}
+function saveWrongIds() {
+  localStorage.setItem(WRONG_KEY, JSON.stringify(wrongWordIds));
+}
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(words));
+}
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+// ====== Word CRUD ======
+function addWord(word, definition, example) {
+  words.push({
+    id: genId(),
+    word: word.trim(),
+    definition: definition.trim(),
+    example: example.trim(),
+    level: 0,
+    reviewCount: 0,
+    correctCount: 0,
+    wrongCount: 0,
+    lastReviewed: null,
+    createdAt: Date.now()
+  });
+  saveData();
+  refreshUI();
+}
+
+function deleteWord(id) {
+  if (!confirm('确定要删除这个单词吗？')) return;
+  words = words.filter(w => w.id !== id);
+  saveData();
+  refreshUI();
+}
+
+function editWord(id) {
+  const w = words.find(x => x.id === id);
+  if (!w) return;
+  editingId = id;
+  document.getElementById('editWord').value = w.word;
+  document.getElementById('editDef').value = w.definition;
+  document.getElementById('editExample').value = w.example || '';
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').style.display = 'none';
+  editingId = null;
+}
+
+function saveEdit() {
+  const w = words.find(x => x.id === editingId);
+  if (!w) return;
+  w.word = document.getElementById('editWord').value.trim();
+  w.definition = document.getElementById('editDef').value.trim();
+  w.example = document.getElementById('editExample').value.trim();
+  if (!w.word || !w.definition) return;
+  saveData();
+  closeEditModal();
+  refreshUI();
+}
+
+// ====== Render ======
+function renderWordBank() {
+  var displayWords = showWrongOnly ? words.filter(function(w) { return wrongWordIds.indexOf(w.id) >= 0; }) : words;
+  const container = document.getElementById('wordListContainer');
+  if (words.length === 0) {
+    container.innerHTML = '<div class="empty"><p>词库为空，开始添加你的第一个单词吧</p></div>';
+    return;
+  }
+  const levelNames = ['新词', '学习中', '已掌握', '已牢记'];
+  const levelClasses = ['level-0', 'level-1', 'level-2', 'level-3'];
+  let html = '<div class="table-wrap"><table><thead><tr>' +
+    '<th>单词</th><th>日文释义</th><th>中文释义</th><th>状态</th><th>认识/总次数</th><th style="width:100px">操作</th>' +
+    '</tr></thead><tbody>';
+  for (const w of displayWords) {
+    html += '<tr>' +
+      '<td class="word-cell">' + escHtml(w.word) + '</td>' +
+      '<td class="def-cell">' + escHtml(w.definition) + '</td>' +
+      '<td class="def-cell">' + escHtml(w.cn || '') + '</td>' +
+      '<td><span class="level-badge ' + levelClasses[w.level] + '">' + levelNames[w.level] + '</span></td>' +
+      '<td style="font-size:13px;color:var(--text-secondary);">' + w.correctCount + '/' + w.reviewCount + '</td>' +
+      '<td class="actions-cell">' +
+        '<button class="btn btn-sm" onclick="editWord(\'' + w.id + '\')">编辑</button>' +
+        '<button class="btn btn-sm btn-danger" onclick="deleteWord(\'' + w.id + '\')">删除</button>' +
+      '</td>' +
+    '</tr>';
+  }
+  html += '</tbody></table></div>';
+  container.innerHTML = html;
+  if (showWrongOnly) {
+    document.getElementById('listCount').textContent = '不认识 ' + displayWords.length + '/' + words.length;
+  } else {
+    document.getElementById('listCount').textContent = '共 ' + words.length + ' 个词';
+  }
+  var wrongInfo = document.getElementById('wrongWordsInfo');
+  if (wrongWordIds.length > 0) {
+    wrongInfo.textContent = '（不认识 ' + wrongWordIds.length + ' 词）';
+  } else {
+    wrongInfo.textContent = '';
+  }
+}
+
+function renderStats() {
+  const area = document.getElementById('statsArea');
+  if (words.length === 0) {
+    area.innerHTML = '<div class="card"><div class="empty"><p>还没有数据，添加一些单词开始学习吧</p></div></div>';
+    return;
+  }
+  const levelNames = ['新词', '学习中', '已掌握', '已牢记'];
+  const levelColors = ['#9ea4b0', '#ff9f1c', '#2ec4b6', '#4361ee'];
+  const levels = [0, 0, 0, 0];
+  let totalReviews = 0, totalCorrect = 0;
+  for (const w of words) {
+    levels[w.level]++;
+    totalReviews += w.reviewCount;
+    totalCorrect += w.correctCount;
+  }
+  const accuracy = totalReviews > 0 ? Math.round(totalCorrect / totalReviews * 100) : 0;
+  const maxLevel = Math.max(...levels, 1);
+
+  let html = '<div class="stats-grid">' +
+    '<div class="stat-card"><div class="value">' + words.length + '</div><div class="label">总词数</div></div>' +
+    '<div class="stat-card"><div class="value">' + (levels[2] + levels[3]) + '</div><div class="label">已掌握</div></div>' +
+    '<div class="stat-card"><div class="value">' + totalReviews + '</div><div class="label">复习次数</div></div>' +
+    '<div class="stat-card"><div class="value">' + accuracy + '%</div><div class="label">正确率</div></div>' +
+  '</div>';
+
+  html += '<div class="card"><div class="card-header">熟练度分布</div><div class="level-chart">';
+  for (let i = 0; i < 4; i++) {
+    const pct = Math.round(levels[i] / maxLevel * 100);
+    html += '<div class="level-row">' +
+      '<span class="lname">' + levelNames[i] + '</span>' +
+      '<div class="lbar"><div class="lbar-fill" style="width:' + pct + '%;background:' + levelColors[i] + '"></div></div>' +
+      '<span class="lcount">' + levels[i] + '</span>' +
+    '</div>';
+  }
+  html += '</div></div>';
+  area.innerHTML = html;
+}
+
+function updateWordCount() {
+  document.getElementById('wordCount').textContent = words.length + ' 个词';
+}
+
+// ====== Review ======
+function resetReview() {
+  reviewIndex = 0;
+  isFlipped = false;
+  document.getElementById('reviewEmpty').style.display = 'none';
+  document.getElementById('flashcard').style.display = 'flex';
+  document.getElementById('reviewActions').style.display = 'flex';
+  if (reviewQueue.length >= 3) {
+    document.getElementById('resetReviewBtn').style.display = 'inline-block';
+  }
+  showReviewCard();
+}
+function startWrongReview() {
+  var candidates = [];
+  words.forEach(function(w) {
+    if (wrongWordIds.indexOf(w.id) >= 0) candidates.push(w);
+  });
+  if (candidates.length === 0) {
+    document.getElementById('reviewEmpty').style.display = 'block';
+    document.getElementById('flashcard').style.display = 'none';
+    document.getElementById('reviewActions').style.display = 'none';
+    document.getElementById('reviewProgress').textContent = '0 / 0';
+    document.getElementById('reviewProgressFill').style.width = '0%';
+    return;
+  }
+  reviewQueue = candidates.slice().sort(function() { return Math.random() - .5; });
+  reviewIndex = 0;
+  isFlipped = false;
+  document.getElementById('reviewEmpty').style.display = 'none';
+  document.getElementById('flashcard').style.display = 'flex';
+  document.getElementById('reviewActions').style.display = 'flex';
+  document.getElementById('resetReviewBtn').style.display = 'none';
+  showReviewCard();
+}
+function startReview() {
+  var candidates = words.filter(function(w) { return w.level < 3; });
+  if (candidates.length === 0) {
+    document.getElementById('reviewEmpty').style.display = 'block';
+    document.getElementById('flashcard').style.display = 'none';
+    document.getElementById('reviewActions').style.display = 'none';
+    document.getElementById('reviewProgress').textContent = '0 / 0';
+    document.getElementById('reviewProgressFill').style.width = '0%';
+    return;
+  }
+  if (candidates.length === 0) {
+    document.getElementById('reviewEmpty').style.display = 'block';
+    document.getElementById('flashcard').style.display = 'none';
+    document.getElementById('reviewActions').style.display = 'none';
+    return;
+  }
+  candidates = candidates.slice().sort(function() { return Math.random() - .5; });
+  // Apply daily word limit
+  if (wordsPerDay > 0 && candidates.length > wordsPerDay) {
+    candidates = candidates.slice(0, wordsPerDay);
+  }
+  reviewQueue = candidates;
+  reviewIndex = 0;
+  dailyReviewCount = reviewQueue.length;
+  isFlipped = false;
+  document.getElementById('reviewEmpty').style.display = 'none';
+  document.getElementById('flashcard').style.display = 'flex';
+  document.getElementById('reviewActions').style.display = 'flex';
+  // Show reset button when reviewing 5+ words
+  if (reviewQueue.length >= 3) {
+    document.getElementById('resetReviewBtn').style.display = 'inline-block';
+  }
+  updateDailyInfo();
+  showReviewCard();
+}
+
+function setWordsPerDay(n) {
+  wordsPerDay = n;
+  saveSettings();
+  updateDailyInfo();
+  startReview();
+}
+function updateDailyInfo() {
+  var infoEl = document.getElementById('dailyGoalInfo');
+  var dailyEl = document.getElementById('dailyProgress');
+  var suffix = wordsPerDay > 0 ? '（每天' + wordsPerDay + '词）' : '（全部单词）';
+  if (infoEl) infoEl.textContent = suffix;
+  if (dailyEl) {
+    dailyEl.textContent = dailyReviewCount > 0 && wordsPerDay > 0
+      ? '每日目标 ' + wordsPerDay + ' 词'
+      : (wordsPerDay <= 0 ? '全部单词' : '');
+  }
+  // Highlight the active button
+  document.querySelectorAll('.daily-count-btn').forEach(function(b) {
+    var isActive = parseInt(b.dataset.count) === wordsPerDay;
+    if (isActive) {
+      b.style.background = 'var(--primary)';
+      b.style.color = '#fff';
+      b.style.borderColor = 'var(--primary)';
+    } else {
+      b.style.background = '';
+      b.style.color = '';
+      b.style.borderColor = '';
+    }
+  });
+}
+
+function showReviewCard() {
+  if (reviewIndex >= reviewQueue.length) {
+    document.getElementById('reviewEmpty').style.display = 'block';
+    document.getElementById('flashcard').style.display = 'none';
+    document.getElementById('reviewActions').style.display = 'none';
+    // Keep reset button visible even after review completes
+    if (reviewQueue.length > 0) {
+      document.getElementById('resetReviewBtn').style.display = 'inline-block';
+    }
+    // Show wrong word button if there are wrong words
+    if (wrongWordIds.length > 0) {
+      document.getElementById('reviewWrongBtn').style.display = 'inline-block';
+    }
+    return;
+  }
+  var w = reviewQueue[reviewIndex];
+  document.getElementById('cardWord').textContent = w.word;
+  document.getElementById('cardDef').textContent = w.definition;
+  document.getElementById('cardCn').textContent = w.cn ? '中文: ' + w.cn : '';
+  document.getElementById('cardExample').textContent = w.example ? '"' + w.example + '"' : '';
+  document.getElementById('cardFront').style.display = 'block';
+  document.getElementById('cardBack').style.display = 'none';
+  isFlipped = false;
+  document.getElementById('reviewProgress').textContent = reviewIndex + ' / ' + reviewQueue.length;
+  document.getElementById('reviewProgressFill').style.width = (reviewIndex / reviewQueue.length * 100) + '%';
+}
+
+function flipCard() {
+  if (reviewIndex >= reviewQueue.length) return;
+  if (!isFlipped) {
+    document.getElementById('cardFront').style.display = 'none';
+    document.getElementById('cardBack').style.display = 'block';
+    isFlipped = true;
+  } else {
+    reviewIndex++;
+    showReviewCard();
+  }
+}
+
+function reviewWord(known) {
+  if (reviewIndex >= reviewQueue.length) return;
+  var w = reviewQueue[reviewIndex];
+  w.reviewCount++;
+  w.lastReviewed = Date.now();
+  if (known) {
+    w.correctCount++;
+    w.level = Math.min(3, w.level + 1);
+  } else {
+    w.wrongCount++;
+    w.level = Math.max(0, w.level - 1);
+    // Track wrong word
+    if (wrongWordIds.indexOf(w.id) < 0) {
+      wrongWordIds.push(w.id);
+      saveWrongIds();
+    }
+  }
+  saveData();
+  reviewIndex++;
+  showReviewCard();
+  refreshUI();
+}
+
+// ====== Quiz ======
+function startQuiz() {
+  var candidates = words.filter(function(w) { return w.level < 3; });
+  if (candidates.length === 0) {
+    document.getElementById('quizSession').style.display = 'none';
+    document.getElementById('quizDone').style.display = 'block';
+    document.getElementById('quizFinalScore').textContent = '—';
+    document.getElementById('quizFinalDetail').textContent = '没有可测验的单词，请先添加一些单词。';
+    return;
+  }
+  quizQueue = candidates.slice().sort(function() { return Math.random() - .5; });
+  quizIndex = 0;
+  quizCorrect = 0;
+  quizWrong = 0;
+  document.getElementById('quizSession').style.display = 'block';
+  document.getElementById('quizDone').style.display = 'none';
+  document.getElementById('quizResult').style.display = 'none';
+  document.getElementById('quizInput').value = '';
+  document.getElementById('quizInput').focus();
+  showQuizQuestion();
+}
+
+function showQuizQuestion() {
+  if (quizIndex >= quizQueue.length) {
+    finishQuiz();
+    return;
+  }
+  var w = quizQueue[quizIndex];
+  document.getElementById('quizPrompt').textContent = w.cn ? w.cn : w.definition;
+  document.getElementById('quizInput').value = '';
+  document.getElementById('quizInput').focus();
+  document.getElementById('quizResult').style.display = 'none';
+  document.getElementById('quizSubmitBtn').disabled = false;
+  document.getElementById('quizCorrect').textContent = quizCorrect;
+  document.getElementById('quizWrong').textContent = quizWrong;
+  document.getElementById('quizRemaining').textContent = quizQueue.length - quizIndex;
+}
+
+function checkQuiz() {
+  if (quizIndex >= quizQueue.length) return;
+  var w = quizQueue[quizIndex];
+  var input = document.getElementById('quizInput').value.trim().toLowerCase();
+  var answer = w.word.trim().toLowerCase();
+  var resultEl = document.getElementById('quizResult');
+  resultEl.style.display = 'block';
+  document.getElementById('quizSubmitBtn').disabled = true;
+
+  if (input === answer) {
+    resultEl.className = 'quiz-result correct';
+    resultEl.textContent = '正确！' + w.word + ' — ' + (w.cn || w.definition);
+    quizCorrect++;
+    w.correctCount++;
+    w.level = Math.min(3, w.level + 1);
+  } else {
+    resultEl.className = 'quiz-result wrong';
+    resultEl.textContent = '错误，正确答案：' + w.word;
+    quizWrong++;
+    w.wrongCount++;
+    w.level = Math.max(0, w.level - 1);
+  }
+  w.reviewCount++;
+  w.lastReviewed = Date.now();
+  saveData();
+  document.getElementById('quizCorrect').textContent = quizCorrect;
+  document.getElementById('quizWrong').textContent = quizWrong;
+  document.getElementById('quizRemaining').textContent = quizQueue.length - quizIndex - 1;
+  refreshUI();
+
+  setTimeout(function() {
+    quizIndex++;
+    showQuizQuestion();
+  }, 1200);
+}
+
+function finishQuiz() {
+  document.getElementById('quizSession').style.display = 'none';
+  document.getElementById('quizDone').style.display = 'block';
+  var total = quizCorrect + quizWrong;
+  var pct = total > 0 ? Math.round(quizCorrect / total * 100) : 0;
+  document.getElementById('quizFinalScore').textContent = pct + '%';
+  document.getElementById('quizFinalDetail').textContent = '共 ' + total + ' 题 · 正确 ' + quizCorrect + ' · 错误 ' + quizWrong;
+}
+
+// ====== Wrong Words Tab ======
+function renderWrongTab() {
+  var container = document.getElementById('wrongWordListContainer');
+  var wrongWords = words.filter(function(w) { return wrongWordIds.indexOf(w.id) >= 0; });
+  document.getElementById('wrongCountLabel').textContent = '共 ' + wrongWords.length + ' 个不认识单词';
+
+  if (wrongWords.length === 0) {
+    container.innerHTML = '<div class="empty"><p>&#127881; 还没有不认识单词！</p></div>';
+    return;
+  }
+
+  const levelNames = ['新词', '学习中', '已掌握', '已牢记'];
+  const levelClasses = ['level-0', 'level-1', 'level-2', 'level-3'];
+  var wrongBtn = document.getElementById('reviewWrongFromTabBtn');
+  wrongBtn.textContent = '复习不认识单词（' + wrongWords.length + '）';
+
+  var html = '<div class="table-wrap"><table><thead><tr>' +
+    '<th>单词</th><th>日文释义</th><th>中文释义</th><th>状态</th><th>认识/总次数</th><th style="width:80px">操作</th>' +
+    '</tr></thead><tbody>';
+  for (var i = 0; i < wrongWords.length; i++) {
+    var w = wrongWords[i];
+    html += '<tr>' +
+      '<td class="word-cell">' + escHtml(w.word) + '</td>' +
+      '<td class="def-cell">' + escHtml(w.definition) + '</td>' +
+      '<td class="def-cell">' + escHtml(w.cn || '') + '</td>' +
+      '<td><span class="level-badge ' + levelClasses[w.level] + '">' + levelNames[w.level] + '</span></td>' +
+      '<td style="font-size:13px;color:var(--text-secondary);">' + w.correctCount + '/' + w.reviewCount + '</td>' +
+      '<td class="actions-cell">' +
+        '<button class="btn btn-sm btn-danger" onclick="removeWrongWord(\'' + w.id + '\')">移出不认识</button>' +
+      '</td>' +
+    '</tr>';
+  }
+  html += '</tbody></table></div>';
+  container.innerHTML = html;
+
+  // Update wrong tab badge
+  var tabBtn = document.getElementById('wrongTabBtn');
+  if (wrongWords.length > 0) {
+    tabBtn.textContent = '不认识 (' + wrongWords.length + ')';
+  } else {
+    tabBtn.textContent = '不认识';
+  }
+}
+
+function removeWrongWord(id) {
+  var idx = wrongWordIds.indexOf(id);
+  if (idx >= 0) {
+    wrongWordIds.splice(idx, 1);
+    saveWrongIds();
+    renderWrongTab();
+    // Also update other views
+    renderWordBank();
+  }
+}
+
+// ====== UI Helpers ======
+function escHtml(s) {
+  var d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function escAttr(s) {
+  return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function importEikenPre1() {
+  var btn = document.getElementById("importBtn");
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = "⏳ 导入中...";
+
+  fetch("eiken-pre1.json")
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var existing = {};
+      words.forEach(function(w, i) { existing[w.word.toLowerCase()] = i; });
+      var added = 0;
+      data.forEach(function(item) {
+        var idx = existing[item.word.toLowerCase()];
+        if (typeof idx !== 'undefined') {
+          // Update existing word with cn if missing
+          if (item.cn && !words[idx].cn) {
+            words[idx].cn = item.cn;
+            added++;
+          }
+        } else {
+          words.push({
+            id: genId(),
+            word: item.word,
+            definition: item.definition,
+            cn: item.cn || "",
+            example: item.example || "",
+            level: 0,
+            reviewCount: 0,
+            correctCount: 0,
+            wrongCount: 0,
+            lastReviewed: null,
+            createdAt: Date.now()
+          });
+          added++;
+        }
+      });
+      if (added > 0) {
+        saveData();
+        refreshUI();
+        btn.textContent = "✅ 已导入 " + added + " 个新词";
+        setTimeout(function() {
+          btn.textContent = "📥 导入英検準1级词汇（3691词）";
+          btn.disabled = false;
+        }, 2000);
+      } else {
+        btn.textContent = "✅ 词库已包含全部词汇";
+        setTimeout(function() {
+          btn.textContent = "📥 导入英検準1级词汇（3691词）";
+          btn.disabled = false;
+        }, 2000);
+      }
+    })
+    .catch(function() {
+      btn.textContent = "❌ 导入失败，请确认 eiken-pre1.json 文件存在";
+      setTimeout(function() {
+        btn.textContent = "📥 导入英検準1级词汇（3691词）";
+        btn.disabled = false;
+      }, 3000);
+    });
+}
+
+var showWrongOnly = false;
+function toggleWrongFilter() {
+  showWrongOnly = !showWrongOnly;
+  var btn = document.getElementById('wrongFilterBtn');
+  if (showWrongOnly) {
+    btn.style.background = 'var(--danger)';
+    btn.style.color = '#fff';
+    btn.style.borderColor = 'var(--danger)';
+  } else {
+    btn.style.background = '';
+    btn.style.color = '';
+    btn.style.borderColor = '';
+  }
+  renderWordBank();
+}
+function refreshUI() {
+  renderWordBank();
+  renderStats();
+  updateWordCount();
+  // Update wrong words badge if available
+  var wrongWordsCount = words.filter(function(w) { return wrongWordIds.indexOf(w.id) >= 0; }).length;
+  var tabBtn = document.getElementById('wrongTabBtn');
+  if (tabBtn) {
+    if (wrongWordsCount > 0) {
+      tabBtn.textContent = '不认识 (' + wrongWordsCount + ')';
+    } else {
+      tabBtn.textContent = '不认识';
+    }
+  }
+}
+
+// ====== Tab Navigation ======
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.tab === name);
+    b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false');
+  });
+  document.querySelectorAll('.tab-panel').forEach(function(p) {
+    p.classList.toggle('active', p.id === 'panel-' + name);
+  });
+  document.querySelector('.main-content').scrollTop = 0;
+
+  if (name === 'review') startReview();
+  if (name === 'quiz') startQuiz();
+  if (name === 'wrong') renderWrongTab();
+}
+
+// ====== Event Binding ======
+document.addEventListener('DOMContentLoaded', function() {
+  loadData();
+  loadWrongIds();
+  loadSettings();
+  refreshUI();
+  updateDailyInfo();
+
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() { switchTab(btn.dataset.tab); });
+  });
+
+  document.getElementById('addForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var word = document.getElementById('inputWord');
+    var def = document.getElementById('inputDef');
+    var example = document.getElementById('inputExample');
+    if (!word.value.trim() || !def.value.trim()) return;
+    addWord(word.value, def.value, example.value);
+    word.value = '';
+    def.value = '';
+    example.value = '';
+    word.focus();
+  });
+
+  document.getElementById('quizInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      var btn = document.getElementById('quizSubmitBtn');
+      if (!btn.disabled) checkQuiz();
+    }
+  });
+
+  document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === document.getElementById('editModal')) closeEditModal();
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    var activePanel = document.querySelector('.tab-panel.active');
+    if (activePanel && activePanel.id === 'panel-review') {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        flipCard();
+      }
+      if (e.key === 'ArrowRight' || e.key === '1') reviewWord(true);
+      if (e.key === 'ArrowLeft' || e.key === '2') reviewWord(false);
+    }
+  });
+});
+</script>
+</body>
+</html>
